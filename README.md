@@ -1,47 +1,49 @@
-# دستیار پرسش‌وپاسخ آیین‌نامه‌ی راهنمایی و رانندگی
+# Traffic Rules Q&A Assistant
 
-پروژه‌ی کارشناسی: یک دستیار که به سؤال‌های کاربر درباره‌ی آیین‌نامه‌ی راهنمایی و رانندگی پاسخ می‌دهد. روش کار بازیابی و تولید (RAG) است: اول ماده‌های مرتبط پیدا می‌شوند، بعد یک مدل زبانی با تکیه بر همان ماده‌ها پاسخ می‌نویسد.
+A question-answering assistant for the Iranian traffic regulations (1384 edition), built as a bachelor's capstone project. It uses Retrieval-Augmented Generation (RAG): relevant articles are retrieved first, then a small language model writes an answer based only on those articles.
 
-## روش کار
+Persian version: [README.fa.md](README.fa.md)
 
-1. سؤال کاربر با مدل bge-m3 به بردار تبدیل می‌شود.
-2. این بردار با بردار ۲۳۳ ماده مقایسه می‌شود و سه ماده‌ی نزدیک‌تر انتخاب می‌شوند.
-3. مدل qwen2.5:3b فقط با همان ماده‌ها پاسخ را می‌نویسد.
-4. اگر شباهت کمتر از ۰.۴۵ باشد، برنامه می‌گوید مطلب مرتبطی پیدا نکرده است.
+## How it works
 
-## ابزارها
+1. The user's question is converted to a vector with the `bge-m3` embedding model.
+2. The vector is compared with the vectors of all 233 articles, and the 3 closest articles are selected.
+3. The `qwen2.5:3b` model writes the answer using only those articles.
+4. If the best similarity score is below 0.45, the app says it found nothing relevant.
 
-- زبان: پایتون و FastAPI
-- مدل‌ها: Ollama (مدل bge-m3 برای بردار، مدل qwen2.5:3b برای پاسخ)
-- دیتابیس: PostgreSQL روی Neon با افزونه‌ی بردار
-- پشتیبان: اگر اتصال به Neon برقرار نشود، جستجو خودکار از فایل data/articles_embedded.json انجام می‌شود.
+## Tech stack
 
-## ساختار فایل‌ها
+- Python, FastAPI
+- Ollama (`bge-m3` for embeddings, `qwen2.5:3b` for answers)
+- PostgreSQL on Neon with the pgvector extension
+- Fallback: if the database connection fails, search runs automatically over `data/articles_embedded.json`
 
-- main.py: سرور و صفحه‌ی وب
-- split_articles.py: تکه‌تکه کردن ماده‌ها
-- embed_all.py: ساخت بردار ماده‌ها
-- load_to_db.py: ریختن ماده‌ها در دیتابیس
-- eval.py و tests.txt: آزمون جستجو
-- diag.py: دیدن رتبه‌ی یک ماده برای یک سؤال
-- Dockerfile: ساخت بسته‌ی داکر
+## Project structure
 
-## پیش‌نیازها
+- `main.py`: API server and web page
+- `split_articles.py`: splits the regulation text into articles
+- `embed_all.py`: creates embeddings for all articles
+- `load_to_db.py`: loads articles into the database
+- `eval.py`, `tests.txt`: retrieval evaluation
+- `diag.py`: shows the rank of an article for a given question
+- `Dockerfile`: Docker image definition
 
-- نصب Ollama و دانلود دو مدل:
+## Prerequisites
+
+- Install [Ollama](https://ollama.com) and pull the two models:
 
 ```
 ollama pull bge-m3
 ollama pull qwen2.5:3b
 ```
 
-- فایل .env در پوشه‌ی پروژه با این محتوا:
+- Create a `.env` file in the project folder:
 
 ```
-DATABASE_URL=آدرس-اتصال-دیتابیس
+DATABASE_URL=your-database-connection-string
 ```
 
-## اجرا روی ویندوز (بدون داکر)
+## Run locally (Windows)
 
 ```
 python -m venv venv
@@ -50,26 +52,26 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-سپس آدرس http://127.0.0.1:8000 را در مرورگر باز کنید.
+Then open http://127.0.0.1:8000 in your browser.
 
-## اجرا با داکر
+## Run with Docker
 
-داکر دسکتاپ و Ollama باید روشن باشند.
+Docker Desktop and Ollama must be running.
 
 ```
 docker build -t traffic-rules-assistant .
 docker run --rm -p 8000:8000 --env-file .env -e OLLAMA_URL=http://host.docker.internal:11434 traffic-rules-assistant
 ```
 
-سپس آدرس http://127.0.0.1:8000 را باز کنید.
+Then open http://127.0.0.1:8000.
 
-## نتیجه‌ی آزمون
+## Evaluation
 
-آزمون جستجو با ۱۴ سؤال: ماده‌ی درست ۱۱ بار نتیجه‌ی اول و ۱۴ بار بین سه نتیجه‌ی اول بود. این نمونه کوچک است و فقط تصویر کلی می‌دهد.
+On a retrieval test of 14 questions, the correct article was the top result 11 times and within the top 3 results 14 times. This is a small sample and gives only a rough picture.
 
-## محدودیت‌ها
+## Limitations
 
-- متن آیین‌نامه (نسخه‌ی ۱۳۸۴) از منبع غیررسمی گرفته شده و ممکن است ناقص باشد یا اصلاحیه‌های بعدی را نداشته باشد.
-- جریمه‌ها در این آیین‌نامه نیستند، پس دستیار درباره‌ی مبلغ جریمه پاسخ درستی نمی‌دهد.
-- مدل کوچک است و گاهی پاسخ کند یا ناقص می‌دهد. همیشه به ماده‌های نمایش‌داده‌شده زیر پاسخ نگاه کنید.
-- این پروژه مشاوره‌ی حقوقی نیست.
+- The regulation text (1384 edition) comes from an unofficial source and may be incomplete or missing later amendments.
+- Fines are not part of this regulation, so the assistant cannot answer questions about fine amounts.
+- The language model used is limited and sometimes gives incomplete or inaccurate answers. Always read the articles shown below each answer.
+- This project is not legal advice.
