@@ -106,44 +106,8 @@ def ask(body: Question):
     return {"answer": answer, "not_found": not_found, "sources": sources,
             "best": round(best, 3), "timings": timings}
 
-PAGE = """<!doctype html><meta charset="utf-8"><title>دستیار آیین‌نامه راهنمایی و رانندگی</title>
-<body dir="rtl" style="font-family:Tahoma;max-width:800px;margin:2em auto;line-height:1.9">
-<h2>دستیار آیین‌نامه راهنمایی و رانندگی</h2>
-<textarea id="q" rows="3" style="width:100%"></textarea><br>
-<button onclick="ask()">بپرس</button>
-<div id="out"></div>
-<script>
-function add(tag, text, parent) {
-  const e = document.createElement(tag);
-  e.textContent = text;
-  e.style.whiteSpace = "pre-wrap";
-  parent.appendChild(e);
-  return e;
-}
-async function ask() {
-  const out = document.getElementById("out");
-  out.textContent = "در حال پاسخ دادن...";
-  const r = await fetch("/ask", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({question: document.getElementById("q").value}),
-  });
-  const d = await r.json();
-  out.textContent = "";
-  add("h3", "پاسخ", out);
-  add("p", d.answer, out);
-  if (d.sources.length > 0) {
-    add("h3", d.not_found ? "ماده‌های نزدیک به سؤال (پاسخ مستقیم سؤال نیستن)" : "منابع", out);
-    d.sources.forEach(s => {
-      add("h4", s.title + " (شباهت " + s.score + ")", out);
-      add("p", s.text, out);
-    });
-  }
-  const info = add("small", "بهترین شباهت: " + d.best + " | زمان (ثانیه): ساخت بردار " + d.timings.embed + "، دیتابیس " + d.timings.db + "، نوشتن جواب " + d.timings.llm, out);
-  info.style.color = "gray";
-}
-</script>"""
 
 @app.get("/", response_class=HTMLResponse)
 def home():
-    return PAGE
+    with open("static/index.html", encoding="utf-8") as f:
+        return f.read()
